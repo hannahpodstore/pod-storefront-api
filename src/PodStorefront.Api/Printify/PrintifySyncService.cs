@@ -43,6 +43,7 @@ public sealed class PrintifySyncService(
                     CreatedAtUtc = syncedAt
                 };
                 products.Add(product);
+                dbContext.Products.Add(product);
                 productsByPrintifyId.Add(remote.Id, product);
             }
 

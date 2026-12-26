@@ -70,12 +70,17 @@ builder.Services.AddAuthorization(options =>
 
 var app = builder.Build();
 
+app.UseHttpsRedirection();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "PodStorefront API v1");
+    });
 }
 
-app.UseHttpsRedirection();
 app.UseCors("StorefrontUi");
 app.UseAuthentication();
 app.UseAuthorization();

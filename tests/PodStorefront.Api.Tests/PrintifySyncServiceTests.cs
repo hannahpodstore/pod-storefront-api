@@ -106,6 +106,29 @@ public sealed class PrintifySyncServiceTests
     }
 
     [Fact]
+    public async Task SyncAsync_InsertsNewProduct_WhenStoreIsEmpty()
+    {
+        await using var dbContext = CreateDbContext();
+        var catalogClient = new StubPrintifyCatalogClient([CreateRemoteProduct()]);
+        var service = CreateService(dbContext, catalogClient);
+
+        var result = await service.SyncAsync(CancellationToken.None);
+
+        Assert.Equal(1, result.ProductsReceived);
+        Assert.Equal(1, result.ActiveProducts);
+
+        var saved = await dbContext.Products
+            .Include(product => product.Variants)
+            .Include(product => product.Mockups)
+            .SingleAsync();
+        Assert.Equal("product-1", saved.PrintifyProductId);
+        Assert.Equal("New title", saved.Title);
+        Assert.True(saved.IsActive);
+        Assert.Equal(2, saved.Variants.Count);
+        Assert.Single(saved.Mockups);
+    }
+
+    [Fact]
     public async Task SyncAsync_DoesNotDeactivateProductsWhenRemoteFetchFails()
     {
         await using var dbContext = CreateDbContext();
