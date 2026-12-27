@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using PodStorefront.Api.Auth;
+using PodStorefront.Api.Catalog;
+using PodStorefront.Api.Contracts;
 using PodStorefront.Api.Printify;
 
 namespace PodStorefront.Api.Endpoints;
@@ -50,6 +52,120 @@ internal static class AdminEndpoints
         .Produces<PrintifySyncResult>(StatusCodes.Status200OK)
         .Produces(StatusCodes.Status401Unauthorized)
         .Produces(StatusCodes.Status403Forbidden);
+
+        protectedAdmin.MapGet("/categories", async (
+            CategoryService categoryService,
+            CancellationToken cancellationToken) =>
+        {
+            var categories = await categoryService.ListAsync(cancellationToken);
+            return TypedResults.Ok(categories);
+        })
+        .WithName("ListCategories")
+        .WithSummary("Lists all product categories")
+        .Produces<IReadOnlyList<CategoryResponse>>(StatusCodes.Status200OK)
+        .Produces(StatusCodes.Status401Unauthorized)
+        .Produces(StatusCodes.Status403Forbidden);
+
+        protectedAdmin.MapPost("/categories", async Task<Results<Created<CategoryResponse>, BadRequest<ProblemDetails>, Conflict<ProblemDetails>>> (
+            [FromBody] CreateCategoryRequest request,
+            CategoryService categoryService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await categoryService.CreateAsync(request.Name, cancellationToken);
+            return result.Status switch
+            {
+                CategoryMutationStatus.Success => TypedResults.Created(
+                    $"/api/admin/categories/{result.Category!.Id}",
+                    result.Category),
+                CategoryMutationStatus.Duplicate => TypedResults.Conflict(
+                    CreateProblem(StatusCodes.Status409Conflict, "Category already exists", result.Error!)),
+                _ => TypedResults.BadRequest(
+                    CreateProblem(StatusCodes.Status400BadRequest, "Invalid category", result.Error!))
+            };
+        })
+        .WithName("CreateCategory")
+        .WithSummary("Creates an active product category")
+        .Produces<CategoryResponse>(StatusCodes.Status201Created)
+        .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
+        .Produces(StatusCodes.Status401Unauthorized)
+        .Produces(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
+
+        protectedAdmin.MapPut("/categories/{id:int}", async Task<Results<Ok<CategoryResponse>, NotFound<ProblemDetails>, BadRequest<ProblemDetails>, Conflict<ProblemDetails>>> (
+            int id,
+            [FromBody] UpdateCategoryRequest request,
+            CategoryService categoryService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await categoryService.UpdateAsync(id, request.Name, request.IsActive, cancellationToken);
+            return result.Status switch
+            {
+                CategoryMutationStatus.Success => TypedResults.Ok(result.Category!),
+                CategoryMutationStatus.NotFound => TypedResults.NotFound(
+                    CreateProblem(StatusCodes.Status404NotFound, "Category not found", result.Error!)),
+                CategoryMutationStatus.Duplicate => TypedResults.Conflict(
+                    CreateProblem(StatusCodes.Status409Conflict, "Category already exists", result.Error!)),
+                _ => TypedResults.BadRequest(
+                    CreateProblem(StatusCodes.Status400BadRequest, "Invalid category", result.Error!))
+            };
+        })
+        .WithName("UpdateCategory")
+        .WithSummary("Renames or changes the status of a product category")
+        .Produces<CategoryResponse>(StatusCodes.Status200OK)
+        .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
+        .Produces(StatusCodes.Status401Unauthorized)
+        .Produces(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
+        .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
+
+        protectedAdmin.MapGet("/products", async (
+            AdminProductService adminProductService,
+            CancellationToken cancellationToken) =>
+        {
+            var products = await adminProductService.ListProductsAsync(cancellationToken);
+            return TypedResults.Ok(products);
+        })
+        .WithName("ListAdminProducts")
+        .WithSummary("Lists all products with their categories")
+        .Produces<IReadOnlyList<AdminProductResponse>>(StatusCodes.Status200OK)
+        .Produces(StatusCodes.Status401Unauthorized)
+        .Produces(StatusCodes.Status403Forbidden);
+
+        protectedAdmin.MapPut("/products/{id}/category", async Task<Results<Ok<AdminProductResponse>, NotFound<ProblemDetails>, BadRequest<ProblemDetails>>> (
+            string id,
+            [FromBody] AssignCategoryRequest request,
+            AdminProductService adminProductService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await adminProductService.AssignCategoryAsync(id, request.CategoryId, cancellationToken);
+            return result.Status switch
+            {
+                AssignCategoryStatus.Success => TypedResults.Ok(result.Product!),
+                AssignCategoryStatus.ProductNotFound => TypedResults.NotFound(
+                    CreateProblem(StatusCodes.Status404NotFound, "Product not found", result.Error!)),
+                AssignCategoryStatus.CategoryNotFound => TypedResults.NotFound(
+                    CreateProblem(StatusCodes.Status404NotFound, "Category not found", result.Error!)),
+                _ => TypedResults.BadRequest(
+                    CreateProblem(StatusCodes.Status400BadRequest, "Invalid category", result.Error!))
+            };
+        })
+        .WithName("AssignProductCategory")
+        .WithSummary("Assigns an active category to a product")
+        .Produces<AdminProductResponse>(StatusCodes.Status200OK)
+        .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
+        .Produces(StatusCodes.Status401Unauthorized)
+        .Produces(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status404NotFound);
+    }
+
+    private static ProblemDetails CreateProblem(int status, string title, string detail)
+    {
+        return new ProblemDetails
+        {
+            Status = status,
+            Title = title,
+            Detail = detail
+        };
     }
 }
 

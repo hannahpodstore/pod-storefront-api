@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using PodStorefront.Api.Auth;
+using PodStorefront.Api.Catalog;
 using PodStorefront.Api.Data;
 using PodStorefront.Api.Endpoints;
 using PodStorefront.Api.Printify;
@@ -34,6 +35,8 @@ builder.Services.AddHttpClient<IPrintifyCatalogClient, PrintifyCatalogClient>(cl
     client.DefaultRequestHeaders.UserAgent.ParseAdd("HannahStoreApp/1.0");
 });
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<CategoryService>();
+builder.Services.AddScoped<AdminProductService>();
 builder.Services.AddScoped<PrintifySyncService>();
 builder.Services.AddSingleton<AdminTokenService>();
 

@@ -57,3 +57,4 @@ TestResult.xml
 nunit-*.xml
 /.vs
 /src/PodStorefront.Api/.vs/PodStorefront.Api.slnx
+/src/PodStorefront.Api/.vs/ProjectEvaluation

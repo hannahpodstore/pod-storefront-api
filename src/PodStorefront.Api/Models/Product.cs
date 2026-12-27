@@ -9,9 +9,11 @@ public sealed class Product
     public string? Description { get; set; }
     public string? TitleOverride { get; set; }
     public string? DescriptionOverride { get; set; }
+    public int CategoryId { get; set; }
     public bool IsActive { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public DateTime LastSyncedAtUtc { get; set; }
+    public Category Category { get; set; } = null!;
     public List<ProductVariant> Variants { get; set; } = [];
     public List<ProductMockup> Mockups { get; set; } = [];
 }

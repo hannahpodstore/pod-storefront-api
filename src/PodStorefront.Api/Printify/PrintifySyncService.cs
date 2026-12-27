@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using PodStorefront.Api.Catalog;
 using PodStorefront.Api.Data;
 using PodStorefront.Api.Models;
 
@@ -9,6 +10,7 @@ namespace PodStorefront.Api.Printify;
 public sealed class PrintifySyncService(
     StoreDbContext dbContext,
     IPrintifyCatalogClient catalogClient,
+    CategoryService categoryService,
     IOptions<PrintifyOptions> options,
     TimeProvider timeProvider)
 {
@@ -29,17 +31,20 @@ public sealed class PrintifySyncService(
             .ToListAsync(cancellationToken);
         var productsByPrintifyId = products.ToDictionary(product => product.PrintifyProductId, StringComparer.Ordinal);
         var receivedIds = new HashSet<string>(StringComparer.Ordinal);
+        int? defaultCategoryId = null;
 
         foreach (var remote in remoteProducts)
         {
             receivedIds.Add(remote.Id);
             if (!productsByPrintifyId.TryGetValue(remote.Id, out var product))
             {
+                defaultCategoryId ??= await categoryService.GetOrCreateDefaultCategoryIdAsync(cancellationToken);
                 product = new Product
                 {
                     PrintifyShopId = shopId,
                     PrintifyProductId = remote.Id,
                     Title = remote.Title,
+                    CategoryId = defaultCategoryId.Value,
                     CreatedAtUtc = syncedAt
                 };
                 products.Add(product);

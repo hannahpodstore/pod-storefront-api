@@ -21,6 +21,7 @@ internal static class ProductEndpoints
         {
             var activeProducts = await dbContext.Products
                 .AsNoTracking()
+                .Include(product => product.Category)
                 .Include(product => product.Mockups)
                 .Include(product => product.Variants)
                 .Where(product => product.IsActive)
@@ -41,6 +42,8 @@ internal static class ProductEndpoints
                     string.IsNullOrWhiteSpace(descriptionOverride)
                         ? null
                         : ProductContractMapper.SanitizeDescription(sanitizer, descriptionOverride),
+                    product.CategoryId,
+                    product.Category.Name,
                     product.Mockups
                         .OrderByDescending(mockup => mockup.IsDefault)
                         .Select(mockup => MapMockup(mockup))
@@ -61,6 +64,7 @@ internal static class ProductEndpoints
         {
             var product = await dbContext.Products
                 .AsNoTracking()
+                .Include(candidate => candidate.Category)
                 .Include(candidate => candidate.Mockups)
                 .Include(candidate => candidate.Variants)
                 .SingleOrDefaultAsync(candidate =>
@@ -92,6 +96,8 @@ internal static class ProductEndpoints
                 string.IsNullOrWhiteSpace(descriptionOverride)
                     ? null
                     : ProductContractMapper.SanitizeDescription(sanitizer, descriptionOverride),
+                product.CategoryId,
+                product.Category.Name,
                 enabledVariants
                     .Select(variant => new ProductVariantResponse(
                         variant.PrintifyVariantId,

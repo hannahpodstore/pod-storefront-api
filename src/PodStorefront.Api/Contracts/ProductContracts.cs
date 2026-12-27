@@ -9,6 +9,8 @@ public sealed record ProductListResponse(
     string? Description,
     string? TitleOverride,
     string? DescriptionOverride,
+    int CategoryId,
+    string CategoryName,
     IReadOnlyList<ProductMockupResponse> Mockups);
 
 /// <summary>Represents an active storefront product with its enabled variants.</summary>
@@ -18,6 +20,8 @@ public sealed record ProductDetailResponse(
     string? Description,
     string? TitleOverride,
     string? DescriptionOverride,
+    int CategoryId,
+    string CategoryName,
     IReadOnlyList<ProductVariantResponse> Variants,
     IReadOnlyList<ProductMockupResponse> Mockups);
 

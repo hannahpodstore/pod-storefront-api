@@ -1,0 +1,89 @@
+using Microsoft.EntityFrameworkCore;
+using PodStorefront.Api.Contracts;
+using PodStorefront.Api.Data;
+
+namespace PodStorefront.Api.Catalog;
+
+public enum AssignCategoryStatus
+{
+    Success,
+    ProductNotFound,
+    CategoryNotFound,
+    CategoryInactive
+}
+
+public sealed record AssignCategoryResult(
+    AssignCategoryStatus Status,
+    AdminProductResponse? Product = null,
+    string? Error = null)
+{
+    public static AssignCategoryResult Success(AdminProductResponse product)
+    {
+        return new AssignCategoryResult(AssignCategoryStatus.Success, product);
+    }
+
+    public static AssignCategoryResult ProductNotFound(string error)
+    {
+        return new AssignCategoryResult(AssignCategoryStatus.ProductNotFound, Error: error);
+    }
+
+    public static AssignCategoryResult CategoryNotFound(string error)
+    {
+        return new AssignCategoryResult(AssignCategoryStatus.CategoryNotFound, Error: error);
+    }
+
+    public static AssignCategoryResult CategoryInactive(string error)
+    {
+        return new AssignCategoryResult(AssignCategoryStatus.CategoryInactive, Error: error);
+    }
+}
+
+public sealed class AdminProductService(StoreDbContext dbContext)
+{
+    public async Task<IReadOnlyList<AdminProductResponse>> ListProductsAsync(CancellationToken cancellationToken)
+    {
+        var products = await dbContext.Products
+            .AsNoTracking()
+            .Include(product => product.Category)
+            .Include(product => product.Mockups)
+            .OrderBy(product => product.Title)
+            .ToListAsync(cancellationToken);
+
+        return products.Select(CategoryContractMapper.ToAdminProductResponse).ToArray();
+    }
+
+    public async Task<AssignCategoryResult> AssignCategoryAsync(
+        string productId,
+        int categoryId,
+        CancellationToken cancellationToken)
+    {
+        var product = await dbContext.Products
+            .Include(candidate => candidate.Category)
+            .Include(candidate => candidate.Mockups)
+            .SingleOrDefaultAsync(
+                candidate => candidate.PrintifyProductId == productId,
+                cancellationToken);
+        if (product is null)
+        {
+            return AssignCategoryResult.ProductNotFound("Product was not found.");
+        }
+
+        var category = await dbContext.Categories
+            .SingleOrDefaultAsync(candidate => candidate.Id == categoryId, cancellationToken);
+        if (category is null)
+        {
+            return AssignCategoryResult.CategoryNotFound("Category was not found.");
+        }
+
+        if (!category.IsActive)
+        {
+            return AssignCategoryResult.CategoryInactive("Inactive categories cannot be assigned to products.");
+        }
+
+        product.CategoryId = category.Id;
+        product.Category = category;
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return AssignCategoryResult.Success(CategoryContractMapper.ToAdminProductResponse(product));
+    }
+}

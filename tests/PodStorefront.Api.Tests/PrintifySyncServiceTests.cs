@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using PodStorefront.Api.Catalog;
 using PodStorefront.Api.Data;
 using PodStorefront.Api.Models;
 using PodStorefront.Api.Printify;
@@ -13,6 +14,13 @@ public sealed class PrintifySyncServiceTests
     public async Task SyncAsync_UpsertsProductAndVariants_AndDeactivatesMissingProducts()
     {
         await using var dbContext = CreateDbContext();
+        var apparel = new Category
+        {
+            Name = "Apparel",
+            IsActive = true,
+            CreatedAtUtc = DateTime.UnixEpoch
+        };
+        dbContext.Categories.Add(apparel);
         dbContext.Products.AddRange(
             new Product
             {
@@ -22,6 +30,7 @@ public sealed class PrintifySyncServiceTests
                 Description = "Old description",
                 TitleOverride = "Curated title",
                 DescriptionOverride = "Curated description",
+                Category = apparel,
                 IsActive = true,
                 CreatedAtUtc = DateTime.UnixEpoch,
                 LastSyncedAtUtc = DateTime.UnixEpoch,
@@ -59,6 +68,7 @@ public sealed class PrintifySyncServiceTests
                 PrintifyShopId = 42,
                 PrintifyProductId = "product-2",
                 Title = "No longer present",
+                Category = apparel,
                 IsActive = true,
                 CreatedAtUtc = DateTime.UnixEpoch,
                 LastSyncedAtUtc = DateTime.UnixEpoch
@@ -86,7 +96,9 @@ public sealed class PrintifySyncServiceTests
         Assert.Equal("New description", updated.Description);
         Assert.Equal("Curated title", updated.TitleOverride);
         Assert.Equal("Curated description", updated.DescriptionOverride);
+        Assert.Equal(apparel.Id, updated.CategoryId);
         Assert.True(products[1].IsActive is false);
+        Assert.Equal(apparel.Id, products[1].CategoryId);
         Assert.Equal(2, updated.Variants.Count);
 
         var enabledVariant = Assert.Single(updated.Variants, variant => variant.PrintifyVariantId == "101");
@@ -118,25 +130,40 @@ public sealed class PrintifySyncServiceTests
         Assert.Equal(1, result.ActiveProducts);
 
         var saved = await dbContext.Products
+            .Include(product => product.Category)
             .Include(product => product.Variants)
             .Include(product => product.Mockups)
             .SingleAsync();
         Assert.Equal("product-1", saved.PrintifyProductId);
         Assert.Equal("New title", saved.Title);
         Assert.True(saved.IsActive);
+        Assert.Equal("Other", saved.Category.Name);
+        Assert.Equal(saved.Category.Id, saved.CategoryId);
         Assert.Equal(2, saved.Variants.Count);
         Assert.Single(saved.Mockups);
+
+        await service.SyncAsync(CancellationToken.None);
+        Assert.Equal(1, await dbContext.Categories.CountAsync());
+        Assert.Equal(1, await dbContext.Products.CountAsync());
     }
 
     [Fact]
     public async Task SyncAsync_DoesNotDeactivateProductsWhenRemoteFetchFails()
     {
         await using var dbContext = CreateDbContext();
+        var other = new Category
+        {
+            Name = "Other",
+            IsActive = true,
+            CreatedAtUtc = DateTime.UnixEpoch
+        };
+        dbContext.Categories.Add(other);
         dbContext.Products.Add(new Product
         {
             PrintifyShopId = 42,
             PrintifyProductId = "product-1",
             Title = "Existing",
+            Category = other,
             IsActive = true,
             CreatedAtUtc = DateTime.UnixEpoch,
             LastSyncedAtUtc = DateTime.UnixEpoch
@@ -164,11 +191,13 @@ public sealed class PrintifySyncServiceTests
         StoreDbContext dbContext,
         IPrintifyCatalogClient catalogClient)
     {
+        var timeProvider = new FixedTimeProvider(DateTimeOffset.Parse("2026-12-24T12:00:00Z"));
         return new PrintifySyncService(
             dbContext,
             catalogClient,
+            new CategoryService(dbContext, timeProvider),
             Options.Create(new PrintifyOptions { ShopId = 42 }),
-            new FixedTimeProvider(DateTimeOffset.Parse("2026-12-24T12:00:00Z")));
+            timeProvider);
     }
 
     private static PrintifyProduct CreateRemoteProduct()
