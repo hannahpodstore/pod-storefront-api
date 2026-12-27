@@ -33,6 +33,9 @@ internal static class ProductEndpoints
             {
                 var titleOverride = string.IsNullOrWhiteSpace(product.TitleOverride) ? null : product.TitleOverride;
                 var descriptionOverride = string.IsNullOrWhiteSpace(product.DescriptionOverride) ? null : product.DescriptionOverride;
+                var enabledVariants = product.Variants
+                    .Where(variant => variant.IsEnabled)
+                    .ToArray();
 
                 return new ProductListResponse(
                     product.PrintifyProductId,
@@ -44,6 +47,8 @@ internal static class ProductEndpoints
                         : ProductContractMapper.SanitizeDescription(sanitizer, descriptionOverride),
                     product.CategoryId,
                     product.Category.Name,
+                    enabledVariants.Min(variant => variant.PriceInCents),
+                    enabledVariants.Max(variant => variant.PriceInCents),
                     product.Mockups
                         .OrderByDescending(mockup => mockup.IsDefault)
                         .Select(mockup => MapMockup(mockup))

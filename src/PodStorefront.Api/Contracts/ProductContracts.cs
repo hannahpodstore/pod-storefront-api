@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace PodStorefront.Api.Contracts;
 
-/// <summary>Represents an active storefront product.</summary>
+/// <summary>Represents an active storefront product with its enabled variant price range.</summary>
 public sealed record ProductListResponse(
     string Id,
     string Title,
@@ -11,6 +11,8 @@ public sealed record ProductListResponse(
     string? DescriptionOverride,
     int CategoryId,
     string CategoryName,
+    int MinPriceInCents,
+    int MaxPriceInCents,
     IReadOnlyList<ProductMockupResponse> Mockups);
 
 /// <summary>Represents an active storefront product with its enabled variants.</summary>
