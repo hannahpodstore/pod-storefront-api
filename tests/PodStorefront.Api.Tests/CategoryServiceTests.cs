@@ -15,7 +15,7 @@ public sealed class CategoryServiceTests
         await using var dbContext = CreateDbContext();
         var service = CreateService(dbContext);
 
-        var result = await service.CreateAsync("  Apparel  ", CancellationToken.None);
+        var result = await service.CreateAsync("  Apparel  ", isActive: true, CancellationToken.None);
 
         Assert.Equal(CategoryMutationStatus.Success, result.Status);
         Assert.NotNull(result.Category);
@@ -27,6 +27,23 @@ public sealed class CategoryServiceTests
         Assert.Equal(Now.UtcDateTime, saved.CreatedAtUtc);
     }
 
+    [Fact]
+    public async Task CreateAsync_CreatesInactiveCategoryWhenRequested()
+    {
+        await using var dbContext = CreateDbContext();
+        var service = CreateService(dbContext);
+
+        var result = await service.CreateAsync("  Archived  ", isActive: false, CancellationToken.None);
+
+        Assert.Equal(CategoryMutationStatus.Success, result.Status);
+        Assert.NotNull(result.Category);
+        Assert.Equal("Archived", result.Category.Name);
+        Assert.False(result.Category.IsActive);
+        var saved = await dbContext.Categories.SingleAsync();
+        Assert.Equal("Archived", saved.Name);
+        Assert.False(saved.IsActive);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -36,7 +53,7 @@ public sealed class CategoryServiceTests
         await using var dbContext = CreateDbContext();
         var service = CreateService(dbContext);
 
-        var result = await service.CreateAsync(name, CancellationToken.None);
+        var result = await service.CreateAsync(name, isActive: true, CancellationToken.None);
 
         Assert.Equal(CategoryMutationStatus.Invalid, result.Status);
         Assert.Equal("Category name is required.", result.Error);
@@ -49,7 +66,7 @@ public sealed class CategoryServiceTests
         await using var dbContext = CreateDbContext();
         var service = CreateService(dbContext);
 
-        var result = await service.CreateAsync(new string('a', CategoryService.MaxNameLength + 1), CancellationToken.None);
+        var result = await service.CreateAsync(new string('a', CategoryService.MaxNameLength + 1), isActive: true, CancellationToken.None);
 
         Assert.Equal(CategoryMutationStatus.Invalid, result.Status);
         Assert.Equal("Category name must be 100 characters or fewer.", result.Error);
@@ -69,7 +86,7 @@ public sealed class CategoryServiceTests
         await dbContext.SaveChangesAsync();
         var service = CreateService(dbContext);
 
-        var result = await service.CreateAsync("  other ", CancellationToken.None);
+        var result = await service.CreateAsync("  other ", isActive: true, CancellationToken.None);
 
         Assert.Equal(CategoryMutationStatus.Duplicate, result.Status);
         Assert.Single(await dbContext.Categories.ToListAsync());

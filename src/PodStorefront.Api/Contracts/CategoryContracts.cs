@@ -8,9 +8,10 @@ public sealed record CategoryResponse(
     string Name,
     bool IsActive);
 
-/// <summary>Request to create a category.</summary>
+/// <summary>Request to create a category. New categories are active when status is omitted.</summary>
 public sealed record CreateCategoryRequest(
-    string? Name);
+    string? Name,
+    bool? IsActive);
 
 /// <summary>Request to rename or change the status of a category.</summary>
 public sealed record UpdateCategoryRequest(

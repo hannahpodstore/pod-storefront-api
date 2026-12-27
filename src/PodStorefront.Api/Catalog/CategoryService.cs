@@ -54,7 +54,10 @@ public sealed class CategoryService(StoreDbContext dbContext, TimeProvider timeP
         return categories.Select(CategoryContractMapper.ToResponse).ToArray();
     }
 
-    public async Task<CategoryMutationResult> CreateAsync(string? name, CancellationToken cancellationToken)
+    public async Task<CategoryMutationResult> CreateAsync(
+        string? name,
+        bool isActive,
+        CancellationToken cancellationToken)
     {
         var (normalized, error) = ValidateName(name);
         if (error is not null)
@@ -70,7 +73,7 @@ public sealed class CategoryService(StoreDbContext dbContext, TimeProvider timeP
         var category = new Category
         {
             Name = normalized!,
-            IsActive = true,
+            IsActive = isActive,
             CreatedAtUtc = timeProvider.GetUtcNow().UtcDateTime
         };
         dbContext.Categories.Add(category);

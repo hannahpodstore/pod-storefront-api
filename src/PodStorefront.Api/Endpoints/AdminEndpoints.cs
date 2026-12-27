@@ -71,7 +71,7 @@ internal static class AdminEndpoints
             CategoryService categoryService,
             CancellationToken cancellationToken) =>
         {
-            var result = await categoryService.CreateAsync(request.Name, cancellationToken);
+            var result = await categoryService.CreateAsync(request.Name, request.IsActive ?? true, cancellationToken);
             return result.Status switch
             {
                 CategoryMutationStatus.Success => TypedResults.Created(
@@ -84,7 +84,7 @@ internal static class AdminEndpoints
             };
         })
         .WithName("CreateCategory")
-        .WithSummary("Creates an active product category")
+        .WithSummary("Creates a product category with the requested active status")
         .Produces<CategoryResponse>(StatusCodes.Status201Created)
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces(StatusCodes.Status401Unauthorized)
