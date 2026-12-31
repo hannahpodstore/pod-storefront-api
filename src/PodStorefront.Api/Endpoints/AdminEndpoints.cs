@@ -180,6 +180,27 @@ internal static class AdminEndpoints
         .Produces(StatusCodes.Status401Unauthorized)
         .Produces(StatusCodes.Status403Forbidden)
         .Produces<ProblemDetails>(StatusCodes.Status404NotFound);
+
+        protectedAdmin.MapPut("/products/{id}/popup-store-id", async Task<Results<Ok<AdminProductResponse>, NotFound<ProblemDetails>>> (
+            string id,
+            [FromBody] UpdatePopupStoreProductIdRequest request,
+            AdminProductService adminProductService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await adminProductService.UpdatePopupStoreProductIdAsync(id, request.PopupStoreProductId, cancellationToken);
+            return result.Status switch
+            {
+                UpdatePopupStoreProductIdStatus.Success => TypedResults.Ok(result.Product!),
+                _ => TypedResults.NotFound(
+                    CreateProblem(StatusCodes.Status404NotFound, "Product not found", result.Error!))
+            };
+        })
+        .WithName("UpdateProductPopupStoreId")
+        .WithSummary("Sets the popup store product ID on a product")
+        .Produces<AdminProductResponse>(StatusCodes.Status200OK)
+        .Produces(StatusCodes.Status401Unauthorized)
+        .Produces(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status404NotFound);
     }
 
     private static ProblemDetails CreateProblem(int status, string title, string detail)

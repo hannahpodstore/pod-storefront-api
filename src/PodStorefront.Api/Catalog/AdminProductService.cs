@@ -66,6 +66,28 @@ public sealed record UpdateTagsResult(
     }
 }
 
+public enum UpdatePopupStoreProductIdStatus
+{
+    Success,
+    ProductNotFound
+}
+
+public sealed record UpdatePopupStoreProductIdResult(
+    UpdatePopupStoreProductIdStatus Status,
+    AdminProductResponse? Product = null,
+    string? Error = null)
+{
+    public static UpdatePopupStoreProductIdResult Success(AdminProductResponse product)
+    {
+        return new UpdatePopupStoreProductIdResult(UpdatePopupStoreProductIdStatus.Success, product);
+    }
+
+    public static UpdatePopupStoreProductIdResult ProductNotFound(string error)
+    {
+        return new UpdatePopupStoreProductIdResult(UpdatePopupStoreProductIdStatus.ProductNotFound, Error: error);
+    }
+}
+
 public sealed class AdminProductService(StoreDbContext dbContext)
 {
     public async Task<IReadOnlyList<AdminProductResponse>> ListProductsAsync(CancellationToken cancellationToken)
@@ -160,5 +182,27 @@ public sealed class AdminProductService(StoreDbContext dbContext)
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return UpdateTagsResult.Success(CategoryContractMapper.ToAdminProductResponse(product));
+    }
+
+    public async Task<UpdatePopupStoreProductIdResult> UpdatePopupStoreProductIdAsync(
+        string productId,
+        string? popupStoreProductId,
+        CancellationToken cancellationToken)
+    {
+        var product = await dbContext.Products
+            .Include(candidate => candidate.Category)
+            .Include(candidate => candidate.Mockups)
+            .SingleOrDefaultAsync(
+                candidate => candidate.PrintifyProductId == productId,
+                cancellationToken);
+        if (product is null)
+        {
+            return UpdatePopupStoreProductIdResult.ProductNotFound("Product was not found.");
+        }
+
+        product.PopupStoreProductId = string.IsNullOrWhiteSpace(popupStoreProductId) ? null : popupStoreProductId.Trim();
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return UpdatePopupStoreProductIdResult.Success(CategoryContractMapper.ToAdminProductResponse(product));
     }
 }

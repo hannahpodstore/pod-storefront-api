@@ -26,6 +26,10 @@ public sealed record AssignCategoryRequest(
 public sealed record UpdateProductTagsRequest(
     IReadOnlyList<string>? Tags);
 
+/// <summary>Request to set the popup store product ID on a product.</summary>
+public sealed record UpdatePopupStoreProductIdRequest(
+    string? PopupStoreProductId);
+
 /// <summary>Represents a product in the admin catalog.</summary>
 public sealed record AdminProductResponse(
     string Id,
@@ -35,7 +39,8 @@ public sealed record AdminProductResponse(
     int CategoryId,
     string CategoryName,
     bool CategoryIsActive,
-    IReadOnlyList<string> Tags);
+    IReadOnlyList<string> Tags,
+    string? PopupStoreProductId);
 
 public static class CategoryContractMapper
 {
@@ -60,6 +65,7 @@ public static class CategoryContractMapper
             product.CategoryId,
             product.Category.Name,
             product.Category.IsActive,
-            product.Tags.ToArray());
+            product.Tags.ToArray(),
+            product.PopupStoreProductId);
     }
 }

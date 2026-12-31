@@ -24,6 +24,7 @@ public sealed class StoreDbContext(DbContextOptions<StoreDbContext> options) : D
         var products = modelBuilder.Entity<Product>();
         products.HasKey(product => product.Id);
         products.Property(product => product.PrintifyProductId).HasMaxLength(80).IsRequired();
+        products.Property(product => product.PopupStoreProductId).HasMaxLength(80);
         products.Property(product => product.Title).HasMaxLength(500).IsRequired();
         products.Property(product => product.TitleOverride).HasMaxLength(500);
         products.PrimitiveCollection(product => product.Tags)
