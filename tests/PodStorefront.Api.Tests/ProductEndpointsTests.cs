@@ -34,6 +34,7 @@ public sealed class ProductEndpointsTests
                 Title = "Ceramic Mug",
                 Description = "<p>Enjoy your drink.</p><script>alert(1)</script>",
                 Category = category,
+                Tags = ["coffee", "gift"],
                 IsActive = true,
                 CreatedAtUtc = DateTime.UnixEpoch,
                 LastSyncedAtUtc = DateTime.UnixEpoch,
@@ -78,6 +79,9 @@ public sealed class ProductEndpointsTests
         Assert.Equal(1500, product.GetProperty("minPriceInCents").GetInt32());
         Assert.Equal(2200, product.GetProperty("maxPriceInCents").GetInt32());
         Assert.Equal("Other", product.GetProperty("categoryName").GetString());
+        Assert.Equal(
+            ["coffee", "gift"],
+            product.GetProperty("tags").EnumerateArray().Select(tag => tag.GetString()).ToArray());
         Assert.DoesNotContain("<script>", product.GetProperty("description").GetString());
     }
 

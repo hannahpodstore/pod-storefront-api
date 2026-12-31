@@ -95,6 +95,54 @@ public sealed class AdminProductServiceTests
         Assert.Equal("Apparel", result.Product!.CategoryName);
     }
 
+    [Fact]
+    public async Task UpdateTagsAsync_TrimsDeduplicatesAndSavesTags()
+    {
+        await using var dbContext = CreateDbContext();
+        await SeedCatalogAsync(dbContext);
+        var service = new AdminProductService(dbContext);
+
+        var result = await service.UpdateTagsAsync(
+            "product-1",
+            ["  coffee ", "", "Gifts", "COFFEE", "mug"],
+            CancellationToken.None);
+
+        Assert.Equal(UpdateTagsStatus.Success, result.Status);
+        Assert.NotNull(result.Product);
+        Assert.Equal(["coffee", "Gifts", "mug"], result.Product.Tags);
+
+        var saved = await dbContext.Products.AsNoTracking().SingleAsync(product => product.PrintifyProductId == "product-1");
+        Assert.Equal(["coffee", "Gifts", "mug"], saved.Tags);
+    }
+
+    [Fact]
+    public async Task UpdateTagsAsync_RejectsTagLongerThan50Characters()
+    {
+        await using var dbContext = CreateDbContext();
+        await SeedCatalogAsync(dbContext);
+        var service = new AdminProductService(dbContext);
+
+        var result = await service.UpdateTagsAsync(
+            "product-1",
+            [new string('a', 51)],
+            CancellationToken.None);
+
+        Assert.Equal(UpdateTagsStatus.Invalid, result.Status);
+        Assert.Equal("Each tag must be 50 characters or fewer.", result.Error);
+    }
+
+    [Fact]
+    public async Task UpdateTagsAsync_ReturnsNotFoundForUnknownProduct()
+    {
+        await using var dbContext = CreateDbContext();
+        await SeedCatalogAsync(dbContext);
+        var service = new AdminProductService(dbContext);
+
+        var result = await service.UpdateTagsAsync("missing-product", ["gifts"], CancellationToken.None);
+
+        Assert.Equal(UpdateTagsStatus.ProductNotFound, result.Status);
+    }
+
     private static async Task<(Category Other, Category Apparel, Category Archived)> SeedCatalogAsync(StoreDbContext dbContext)
     {
         var other = new Category { Name = "Other", IsActive = true, CreatedAtUtc = DateTime.UnixEpoch };

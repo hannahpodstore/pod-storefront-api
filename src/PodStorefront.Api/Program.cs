@@ -90,6 +90,7 @@ app.UseAuthorization();
 app.MapProductEndpoints();
 app.MapAdminEndpoints();
 app.MapPrintifyWebhookEndpoints();
+app.MapWorkoutEndpoints();
 
 app.Run();
 

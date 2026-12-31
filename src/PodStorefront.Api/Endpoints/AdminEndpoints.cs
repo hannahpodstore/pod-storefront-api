@@ -156,6 +156,30 @@ internal static class AdminEndpoints
         .Produces(StatusCodes.Status401Unauthorized)
         .Produces(StatusCodes.Status403Forbidden)
         .Produces<ProblemDetails>(StatusCodes.Status404NotFound);
+
+        protectedAdmin.MapPut("/products/{id}/tags", async Task<Results<Ok<AdminProductResponse>, NotFound<ProblemDetails>, BadRequest<ProblemDetails>>> (
+            string id,
+            [FromBody] UpdateProductTagsRequest request,
+            AdminProductService adminProductService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await adminProductService.UpdateTagsAsync(id, request.Tags, cancellationToken);
+            return result.Status switch
+            {
+                UpdateTagsStatus.Success => TypedResults.Ok(result.Product!),
+                UpdateTagsStatus.ProductNotFound => TypedResults.NotFound(
+                    CreateProblem(StatusCodes.Status404NotFound, "Product not found", result.Error!)),
+                _ => TypedResults.BadRequest(
+                    CreateProblem(StatusCodes.Status400BadRequest, "Invalid tags", result.Error!))
+            };
+        })
+        .WithName("UpdateProductTags")
+        .WithSummary("Sets tags on a product")
+        .Produces<AdminProductResponse>(StatusCodes.Status200OK)
+        .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
+        .Produces(StatusCodes.Status401Unauthorized)
+        .Produces(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status404NotFound);
     }
 
     private static ProblemDetails CreateProblem(int status, string title, string detail)

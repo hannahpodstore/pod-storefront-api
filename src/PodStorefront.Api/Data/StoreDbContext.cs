@@ -9,6 +9,9 @@ public sealed class StoreDbContext(DbContextOptions<StoreDbContext> options) : D
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
     public DbSet<ProductMockup> ProductMockups => Set<ProductMockup>();
+    public DbSet<Exercise> Exercises => Set<Exercise>();
+    public DbSet<WorkoutPlan> WorkoutPlans => Set<WorkoutPlan>();
+    public DbSet<WorkoutPlanExercise> WorkoutPlanExercises => Set<WorkoutPlanExercise>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -23,6 +26,11 @@ public sealed class StoreDbContext(DbContextOptions<StoreDbContext> options) : D
         products.Property(product => product.PrintifyProductId).HasMaxLength(80).IsRequired();
         products.Property(product => product.Title).HasMaxLength(500).IsRequired();
         products.Property(product => product.TitleOverride).HasMaxLength(500);
+        products.PrimitiveCollection(product => product.Tags)
+            .HasColumnType("text[]")
+            .HasDefaultValueSql("'{}'::text[]")
+            .IsRequired();
+        products.HasIndex(product => product.Tags).HasMethod("gin");
         products.HasIndex(product => new { product.PrintifyShopId, product.PrintifyProductId }).IsUnique();
         products.HasOne(product => product.Category)
             .WithMany(category => category.Products)
@@ -51,5 +59,19 @@ public sealed class StoreDbContext(DbContextOptions<StoreDbContext> options) : D
         mockups.Property(mockup => mockup.Position).HasMaxLength(100);
         mockups.Property(mockup => mockup.VariantIdsJson).HasColumnType("jsonb").IsRequired();
         mockups.HasIndex(mockup => new { mockup.ProductId, mockup.PrintifyMockupId }).IsUnique();
+
+        var exercises = modelBuilder.Entity<Exercise>();
+        exercises.HasKey(e => e.Id);
+        exercises.Property(e => e.Name).HasMaxLength(200).IsRequired();
+        exercises.Property(e => e.MediaUrl).HasMaxLength(2048);
+
+        var plans = modelBuilder.Entity<WorkoutPlan>();
+        plans.HasKey(p => p.Id);
+        plans.Property(p => p.Name).HasMaxLength(200).IsRequired();
+        plans.HasMany(p => p.Exercises).WithOne(e => e.WorkoutPlan).HasForeignKey(e => e.WorkoutPlanId).OnDelete(DeleteBehavior.Cascade);
+
+        var planEx = modelBuilder.Entity<WorkoutPlanExercise>();
+        planEx.HasKey(e => e.Id);
+        planEx.HasOne(e => e.Exercise).WithMany().HasForeignKey(e => e.ExerciseId).OnDelete(DeleteBehavior.Restrict);
     }
 }

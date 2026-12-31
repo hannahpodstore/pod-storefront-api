@@ -22,6 +22,10 @@ public sealed record UpdateCategoryRequest(
 public sealed record AssignCategoryRequest(
     int CategoryId);
 
+/// <summary>Request to set tags on a product.</summary>
+public sealed record UpdateProductTagsRequest(
+    IReadOnlyList<string>? Tags);
+
 /// <summary>Represents a product in the admin catalog.</summary>
 public sealed record AdminProductResponse(
     string Id,
@@ -30,7 +34,8 @@ public sealed record AdminProductResponse(
     bool IsActive,
     int CategoryId,
     string CategoryName,
-    bool CategoryIsActive);
+    bool CategoryIsActive,
+    IReadOnlyList<string> Tags);
 
 public static class CategoryContractMapper
 {
@@ -54,6 +59,7 @@ public static class CategoryContractMapper
             product.IsActive,
             product.CategoryId,
             product.Category.Name,
-            product.Category.IsActive);
+            product.Category.IsActive,
+            product.Tags.ToArray());
     }
 }

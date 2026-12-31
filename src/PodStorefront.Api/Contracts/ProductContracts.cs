@@ -11,6 +11,7 @@ public sealed record ProductListResponse(
     string? DescriptionOverride,
     int CategoryId,
     string CategoryName,
+    IReadOnlyList<string> Tags,
     int MinPriceInCents,
     int MaxPriceInCents,
     IReadOnlyList<ProductMockupResponse> Mockups);
@@ -24,6 +25,7 @@ public sealed record ProductDetailResponse(
     string? DescriptionOverride,
     int CategoryId,
     string CategoryName,
+    IReadOnlyList<string> Tags,
     IReadOnlyList<ProductVariantResponse> Variants,
     IReadOnlyList<ProductMockupResponse> Mockups);
 

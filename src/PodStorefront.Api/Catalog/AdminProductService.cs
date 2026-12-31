@@ -38,6 +38,34 @@ public sealed record AssignCategoryResult(
     }
 }
 
+public enum UpdateTagsStatus
+{
+    Success,
+    ProductNotFound,
+    Invalid
+}
+
+public sealed record UpdateTagsResult(
+    UpdateTagsStatus Status,
+    AdminProductResponse? Product = null,
+    string? Error = null)
+{
+    public static UpdateTagsResult Success(AdminProductResponse product)
+    {
+        return new UpdateTagsResult(UpdateTagsStatus.Success, product);
+    }
+
+    public static UpdateTagsResult ProductNotFound(string error)
+    {
+        return new UpdateTagsResult(UpdateTagsStatus.ProductNotFound, Error: error);
+    }
+
+    public static UpdateTagsResult Invalid(string error)
+    {
+        return new UpdateTagsResult(UpdateTagsStatus.Invalid, Error: error);
+    }
+}
+
 public sealed class AdminProductService(StoreDbContext dbContext)
 {
     public async Task<IReadOnlyList<AdminProductResponse>> ListProductsAsync(CancellationToken cancellationToken)
@@ -85,5 +113,52 @@ public sealed class AdminProductService(StoreDbContext dbContext)
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return AssignCategoryResult.Success(CategoryContractMapper.ToAdminProductResponse(product));
+    }
+
+    public async Task<UpdateTagsResult> UpdateTagsAsync(
+        string productId,
+        IReadOnlyList<string>? tags,
+        CancellationToken cancellationToken)
+    {
+        var product = await dbContext.Products
+            .Include(candidate => candidate.Category)
+            .Include(candidate => candidate.Mockups)
+            .SingleOrDefaultAsync(
+                candidate => candidate.PrintifyProductId == productId,
+                cancellationToken);
+        if (product is null)
+        {
+            return UpdateTagsResult.ProductNotFound("Product was not found.");
+        }
+
+        var normalized = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        if (tags is not null)
+        {
+            foreach (var rawTag in tags)
+            {
+                var trimmed = rawTag?.Trim();
+                if (string.IsNullOrWhiteSpace(trimmed))
+                {
+                    continue;
+                }
+
+                if (trimmed.Length > 50)
+                {
+                    return UpdateTagsResult.Invalid("Each tag must be 50 characters or fewer.");
+                }
+
+                if (seen.Add(trimmed))
+                {
+                    normalized.Add(trimmed);
+                }
+            }
+        }
+
+        product.Tags = normalized;
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return UpdateTagsResult.Success(CategoryContractMapper.ToAdminProductResponse(product));
     }
 }

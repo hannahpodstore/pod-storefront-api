@@ -47,6 +47,7 @@ internal static class ProductEndpoints
                         : ProductContractMapper.SanitizeDescription(sanitizer, descriptionOverride),
                     product.CategoryId,
                     product.Category.Name,
+                    product.Tags.ToArray(),
                     enabledVariants.Min(variant => variant.PriceInCents),
                     enabledVariants.Max(variant => variant.PriceInCents),
                     product.Mockups
@@ -103,6 +104,7 @@ internal static class ProductEndpoints
                     : ProductContractMapper.SanitizeDescription(sanitizer, descriptionOverride),
                 product.CategoryId,
                 product.Category.Name,
+                product.Tags.ToArray(),
                 enabledVariants
                     .Select(variant => new ProductVariantResponse(
                         variant.PrintifyVariantId,
