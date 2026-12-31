@@ -39,6 +39,7 @@ internal static class ProductEndpoints
 
                 return new ProductListResponse(
                     product.PrintifyProductId,
+                    product.PopupStoreProductId,
                     titleOverride ?? product.Title,
                     ProductContractMapper.SanitizeDescription(sanitizer, descriptionOverride ?? product.Description),
                     titleOverride,
@@ -96,6 +97,7 @@ internal static class ProductEndpoints
 
             var response = new ProductDetailResponse(
                 product.PrintifyProductId,
+                product.PopupStoreProductId,
                 titleOverride ?? product.Title,
                 ProductContractMapper.SanitizeDescription(sanitizer, descriptionOverride ?? product.Description),
                 titleOverride,

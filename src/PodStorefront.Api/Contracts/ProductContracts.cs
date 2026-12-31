@@ -5,6 +5,7 @@ namespace PodStorefront.Api.Contracts;
 /// <summary>Represents an active storefront product with its enabled variant price range.</summary>
 public sealed record ProductListResponse(
     string Id,
+    string? PopupStoreProductId,
     string Title,
     string? Description,
     string? TitleOverride,
@@ -19,6 +20,7 @@ public sealed record ProductListResponse(
 /// <summary>Represents an active storefront product with its enabled variants.</summary>
 public sealed record ProductDetailResponse(
     string Id,
+    string? PopupStoreProductId,
     string Title,
     string? Description,
     string? TitleOverride,
