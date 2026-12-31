@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS "Products" (
     "IsActive" boolean NOT NULL,
     "CreatedAtUtc" timestamp with time zone NOT NULL,
     "LastSyncedAtUtc" timestamp with time zone NOT NULL,
+    "PopupStoreProductId" character varying(80) NULL,
     CONSTRAINT "PK_Products" PRIMARY KEY ("Id"),
     CONSTRAINT "FK_Products_Categories_CategoryId"
         FOREIGN KEY ("CategoryId") REFERENCES "Categories" ("Id") ON DELETE RESTRICT

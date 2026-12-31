@@ -83,6 +83,10 @@ partial class StoreDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("LastSyncedAtUtc")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<string>("PopupStoreProductId")
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)");
+
                 b.Property<string>("PrintifyProductId")
                     .IsRequired()
                     .HasMaxLength(80)

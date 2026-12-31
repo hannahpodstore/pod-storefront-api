@@ -5,6 +5,7 @@ public sealed class Product
     public int Id { get; set; }
     public long PrintifyShopId { get; set; }
     public required string PrintifyProductId { get; set; }
+    public string? PopupStoreProductId { get; set; }
     public required string Title { get; set; }
     public string? Description { get; set; }
     public string? TitleOverride { get; set; }
